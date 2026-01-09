@@ -6,11 +6,13 @@ import cors from "cors"; // Add this
 
 
 import { User } from "./user/index.js"
+import type { GraphqlContext } from "../interfaces.js";
+import JWTService from "../services/jwt.js";
 
 export async function initServer() {
     const app = express();
 
-    const graphqlServer = new ApolloServer({
+    const graphqlServer = new ApolloServer<GraphqlContext>({
         typeDefs: `
 
         ${User.types}
@@ -36,7 +38,36 @@ export async function initServer() {
     app.use(express.json());
 
     // 3. Mount Apollo
-    app.use("/graphql", expressMiddleware(graphqlServer));
+    app.use("/graphql", expressMiddleware(graphqlServer,{
+    //     context: async({req,res})=>{
+    
+    //     return {
+    //         user: req.headers.authorization ? JWTService.decodeToken(req.headers.authorization.split("Bearer ")[1]!) : undefined
+    //     }
+    // }
+    //above one is authenticating the google token with jwt,and hence giving error
+ context: async ({ req }) => {
+  const authHeader = req.headers.authorization;
+
+  let user = undefined;
+
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.replace("Bearer ", "").trim();
+
+    if (token) {
+      try {
+        user = JWTService.decodeToken(token);
+      } catch (error) {
+        user = undefined;
+      }
+    }
+  }
+
+  return { user };
+}
+
+
+}));
 
     return app;
 }

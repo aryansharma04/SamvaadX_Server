@@ -1,3 +1,5 @@
+import { resolvers } from "./resolvers.js";
+export default resolvers;
 export declare const User: {
     types: string;
     queries: string;
@@ -6,6 +8,15 @@ export declare const User: {
             verifyGoogleToken: (parent: any, { token }: {
                 token: string;
             }) => Promise<string>;
+            getCurrentUser: (parent: any, args: any, ctx: import("../../interfaces.js").GraphqlContext) => Promise<{
+                id: string;
+                firstName: string;
+                lastName: string | null;
+                email: string;
+                profileImageURL: string | null;
+                createdAt: Date;
+                updatedAt: Date;
+            } | null>;
         };
     };
 };

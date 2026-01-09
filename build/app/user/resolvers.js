@@ -1,6 +1,7 @@
 import axios from 'axios'; //for api calls
 import { prismaClient } from '../../clients/db/index.js';
 import JWTService from '../../services/jwt.js';
+import { Prisma } from "@prisma/client";
 const queries = {
     verifyGoogleToken: async (parent, { token }) => {
         //you will give me google token
@@ -17,8 +18,8 @@ const queries = {
         if (!email) {
             throw new Error("Google token did not return an email");
         }
-        const firstname = data.given_name ?? "";
-        const lastname = data.family_name ?? "";
+        const firstName = data.given_name ?? "";
+        const lastName = data.family_name ?? "";
         const profileImageURL = data.picture ?? "";
         const user = await prismaClient.user.findUnique({
             where: { email: email },
@@ -27,8 +28,8 @@ const queries = {
             await prismaClient.user.create({
                 data: {
                     email,
-                    firstname,
-                    lastname,
+                    firstName,
+                    lastName,
                     profileImageURL,
                 },
             });
@@ -38,6 +39,14 @@ const queries = {
             throw new Error('User with email not found');
         const userToken = await JWTService.generateTokenForUser(userInDB);
         return userToken;
+    },
+    getCurrentUser: async (parent, args, ctx) => {
+        const id = ctx.user?.id;
+        if (!id)
+            return null;
+        const user = await prismaClient.user.findUnique({ where: { id } });
+        console.log("CTX USER:", ctx.user);
+        return user;
     },
 };
 export const resolvers = { queries };

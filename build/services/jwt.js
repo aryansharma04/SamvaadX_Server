@@ -10,6 +10,14 @@ class JWTService {
         const token = JWT.sign(payload, JWT_SECRET);
         return token;
     }
+    static decodeToken(token) {
+        try {
+            return JWT.verify(token, JWT_SECRET);
+        }
+        catch (error) {
+            return null;
+        }
+    }
 }
 export default JWTService;
 //# sourceMappingURL=jwt.js.map

@@ -1,6 +1,8 @@
 import axios from 'axios'  //for api calls
 import { prismaClient } from '../../clients/db/index.js';
 import JWTService from '../../services/jwt.js';
+import type { GraphqlContext } from '../../interfaces.js';
+import { Prisma } from "@prisma/client";
 interface GoogleTokenResult{
     iss?: string;
     nbf?: string;
@@ -19,8 +21,10 @@ interface GoogleTokenResult{
     alg?: string;
     kid?: string;
     typ?: string;
-}
+} 
+
 const queries = {
+
     verifyGoogleToken: async (parent: any , { token }: {token: string}) => {
         //you will give me google token
         //i will ask google,who is this
@@ -41,8 +45,8 @@ const queries = {
             throw new Error("Google token did not return an email");
         }
 
-        const firstname = data.given_name ?? "";
-        const lastname = data.family_name ?? "";
+        const firstName = data.given_name ?? "";
+        const lastName = data.family_name ?? "";
         const profileImageURL = data.picture ?? "";
 
         const user = await prismaClient.user.findUnique({
@@ -53,20 +57,36 @@ const queries = {
             await prismaClient.user.create({
                 data: {
                     email,              
-                    firstname,           
-                    lastname,            
+                    firstName,           
+                    lastName,            
                     profileImageURL,     
-                },
+                }as unknown as Prisma.UserCreateInput,
             });
         }
 
         const userInDB = await prismaClient.user.findUnique({where: { email: email }});
         if(!userInDB) throw new Error('User with email not found');
-        const userToken = await JWTService.generateTokenForUser(userInDB);
+        const userToken = await JWTService.generateTokenForUser(
+            userInDB
+        );
 
         return userToken;
 
     },
+
+    
+  
+    getCurrentUser: async(parent: any, args: any, ctx: GraphqlContext) =>{
+        
+        const id = ctx.user?.id;
+        if(!id)return null;
+
+        const user = await prismaClient.user.findUnique({where: {id}});
+        console.log("CTX USER:", ctx.user);
+        return user;
+    },
+
+   
 };
 
 export const resolvers = {queries};
